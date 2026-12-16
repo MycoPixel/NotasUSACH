@@ -445,8 +445,11 @@ un número inventado: te está avisando que falta información.
   cortado. Toda la tabla trae bordes y sus valores van centrados.
 - **Estadísticas al pie de cada columna de notas**: debajo del último
   estudiante aparecen el *Promedio*, la *Nota máxima*, la *Nota mínima*, el
-  *N° de notas < 4,0* y el *N° de notas ≥ 4,0*. Se calculan solas a medida que
-  ingresas notas (y quedan en blanco mientras la columna esté vacía).
+  *N° notas rojas* (menores a 4,0) y el *N° notas azules* (mayores o iguales a
+  4,0). Se calculan solas a medida que ingresas notas (y quedan en blanco
+  mientras la columna esté vacía).
+- **Notas en rojo**: toda nota menor a 4,0 cambia sola a fuente roja; las demás
+  se quedan como están.
 - **Las fórmulas se recalculan solas**: si más tarde cambias una nota, se
   actualizan el promedio, el estado y los colores.
 

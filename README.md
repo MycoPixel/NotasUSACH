@@ -71,10 +71,12 @@ Guía paso a paso con capturas anotadas de cada opción:
      redondeada.
    - **Estadísticas al pie** de cada columna de notas (evaluaciones,
      subdivisiones y sus promedios, Presentación, Examen o PAR/POR y Promedio
-     Final): promedio, nota máxima, nota mínima, cantidad de notas menores a
-     4,0 y cantidad de notas mayores o iguales a 4,0. Son fórmulas que se
+     Final): promedio, nota máxima, nota mínima, N° de notas rojas (menores a
+     4,0) y N° de notas azules (mayores o iguales a 4,0). Son fórmulas que se
      actualizan solas al ir ingresando notas, y quedan vacías mientras la
      columna no tenga ninguna.
+   - Las notas menores a 4,0 se muestran con la fuente roja (formato
+     condicional: al escribir 3,5 cambia sola); las demás no cambian.
    - Bordes en todas las celdas de la tabla y todos los valores centrados.
 
 Las notas se ingresan directamente en Excel después de descargar el archivo

@@ -18,6 +18,9 @@ const STATS_FILL_ARGB = 'FFF2F2F2'
  * estadísticas. Coincide con las columnas congeladas, así la etiqueta sigue
  * visible al desplazarse hacia las columnas de notas. */
 const STATS_LABEL_COLS = 3
+/** Las notas menores a 4,0 se muestran con la fuente roja (formato
+ * condicional: al escribir 3,5 cambia sola); las demás no cambian. */
+const FAIL_FONT_ARGB = 'FFFF0000'
 
 /** Estadísticas que se agregan al pie de cada columna de notas. Cada una
  * recibe el rango de notas (ej. "H6:H35") y devuelve la fórmula. Mientras
@@ -33,7 +36,7 @@ interface StatRow {
 const STAT_ROWS: StatRow[] = [
   {
     label: 'Promedio',
-    numFmt: '0.00',
+    numFmt: '0.0',
     formula: (r) => `IF(COUNT(${r})=0,"",AVERAGE(${r}))`,
   },
   {
@@ -47,12 +50,12 @@ const STAT_ROWS: StatRow[] = [
     formula: (r) => `IF(COUNT(${r})=0,"",MIN(${r}))`,
   },
   {
-    label: 'N° notas < 4,0',
+    label: 'N° notas rojas',
     numFmt: '0',
     formula: (r) => `IF(COUNT(${r})=0,"",COUNTIF(${r},"<4"))`,
   },
   {
-    label: 'N° notas ≥ 4,0',
+    label: 'N° notas azules',
     numFmt: '0',
     formula: (r) => `IF(COUNT(${r})=0,"",COUNTIF(${r},">=4"))`,
   },
@@ -276,6 +279,28 @@ export async function buildWorkbook(
         },
       ],
     })
+  }
+
+  // Fuente roja en las notas menores a 4,0, en todas las columnas de notas.
+  // Se compara la nota redondeada a la décima, que es la que se ve en la
+  // celda (así un 3,95 mostrado como 4,0 no aparece en rojo).
+  if (roster.rows.length > 0) {
+    let priority = 3
+    for (const colIdx of statColumnIndexes(plan)) {
+      const letter = columnLetter(colIdx)
+      const first = `${letter}${firstDataRow}`
+      sheet.addConditionalFormatting({
+        ref: `${first}:${letter}${lastDataRow}`,
+        rules: [
+          {
+            type: 'expression',
+            formulae: [`AND(ISNUMBER(${first}),ROUND(${first},1)<4)`],
+            priority: priority++,
+            style: { font: { color: { argb: FAIL_FONT_ARGB } } },
+          },
+        ],
+      })
+    }
   }
 
   // Estadísticas al pie de cada columna de notas (sólo hay algo que resumir
