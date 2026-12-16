@@ -69,6 +69,13 @@ Guía paso a paso con capturas anotadas de cada opción:
      eso la fórmula usa ese umbral sobre el promedio sin redondear (ver
      [escaladenotas.cl](https://escaladenotas.cl/)), no sobre la nota ya
      redondeada.
+   - **Estadísticas al pie** de cada columna de notas (evaluaciones,
+     subdivisiones y sus promedios, Presentación, Examen o PAR/POR y Promedio
+     Final): promedio, nota máxima, nota mínima, cantidad de notas menores a
+     4,0 y cantidad de notas mayores o iguales a 4,0. Son fórmulas que se
+     actualizan solas al ir ingresando notas, y quedan vacías mientras la
+     columna no tenga ninguna.
+   - Bordes en todas las celdas de la tabla y todos los valores centrados.
 
 Las notas se ingresan directamente en Excel después de descargar el archivo
 (la app arma la estructura, no es un formulario de ingreso de notas).

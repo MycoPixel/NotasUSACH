@@ -442,7 +442,11 @@ un número inventado: te está avisando que falta información.
 - **Filas 1 a 3**: el curso, el profesor y el semestre que se leyeron de la
   nómina.
 - **Columnas ajustadas automáticamente** al contenido, para que nada quede
-  cortado.
+  cortado. Toda la tabla trae bordes y sus valores van centrados.
+- **Estadísticas al pie de cada columna de notas**: debajo del último
+  estudiante aparecen el *Promedio*, la *Nota máxima*, la *Nota mínima*, el
+  *N° de notas < 4,0* y el *N° de notas ≥ 4,0*. Se calculan solas a medida que
+  ingresas notas (y quedan en blanco mientras la columna esté vacía).
 - **Las fórmulas se recalculan solas**: si más tarde cambias una nota, se
   actualizan el promedio, el estado y los colores.
 

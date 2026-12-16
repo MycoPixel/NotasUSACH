@@ -12,6 +12,51 @@ const MAX_COL_WIDTH = 42
 // Si dos pesos difieren en menos que esto, se consideran "iguales" para
 // efectos de usar un promedio simple en vez de una suma ponderada.
 const WEIGHT_EQUALITY_TOLERANCE = 1e-6
+const TABLE_BORDER_ARGB = 'FF000000'
+const STATS_FILL_ARGB = 'FFF2F2F2'
+/** Cuántas columnas (desde la A) ocupa la etiqueta de las filas de
+ * estadísticas. Coincide con las columnas congeladas, así la etiqueta sigue
+ * visible al desplazarse hacia las columnas de notas. */
+const STATS_LABEL_COLS = 3
+
+/** Estadísticas que se agregan al pie de cada columna de notas. Cada una
+ * recibe el rango de notas (ej. "H6:H35") y devuelve la fórmula. Mientras
+ * la columna no tenga ninguna nota, la celda queda vacía en vez de mostrar
+ * ceros. Los textos vacíos ("") que dejan las fórmulas de otras columnas
+ * no cuentan como notas. El corte de 4,0 es fijo, según lo pedido. */
+interface StatRow {
+  label: string
+  numFmt: string
+  formula: (range: string) => string
+}
+
+const STAT_ROWS: StatRow[] = [
+  {
+    label: 'Promedio',
+    numFmt: '0.00',
+    formula: (r) => `IF(COUNT(${r})=0,"",AVERAGE(${r}))`,
+  },
+  {
+    label: 'Nota máxima',
+    numFmt: '0.0',
+    formula: (r) => `IF(COUNT(${r})=0,"",MAX(${r}))`,
+  },
+  {
+    label: 'Nota mínima',
+    numFmt: '0.0',
+    formula: (r) => `IF(COUNT(${r})=0,"",MIN(${r}))`,
+  },
+  {
+    label: 'N° notas < 4,0',
+    numFmt: '0',
+    formula: (r) => `IF(COUNT(${r})=0,"",COUNTIF(${r},"<4"))`,
+  },
+  {
+    label: 'N° notas ≥ 4,0',
+    numFmt: '0',
+    formula: (r) => `IF(COUNT(${r})=0,"",COUNTIF(${r},">=4"))`,
+  },
+]
 
 interface EvalColumnRange {
   evaluation: Evaluation
@@ -207,9 +252,11 @@ export async function buildWorkbook(
 
   applyColumnWidths(sheet, plan.headers, baseColCount, roster.rows)
 
+  const firstDataRow = HEADER_ROW + 1
+  const lastDataRow = HEADER_ROW + roster.rows.length
+
   if (roster.rows.length > 0) {
     const statusLetter = columnLetter(plan.statusColIndex)
-    const lastDataRow = HEADER_ROW + roster.rows.length
     sheet.addConditionalFormatting({
       ref: `${statusLetter}${HEADER_ROW + 1}:${statusLetter}${lastDataRow}`,
       rules: [
@@ -229,6 +276,30 @@ export async function buildWorkbook(
         },
       ],
     })
+  }
+
+  // Estadísticas al pie de cada columna de notas (sólo hay algo que resumir
+  // si la nómina trae estudiantes).
+  let lastTableRow = lastDataRow
+  if (roster.rows.length > 0) {
+    writeStatsRows(sheet, plan, lastDataRow + 1, firstDataRow, lastDataRow)
+    lastTableRow = lastDataRow + STAT_ROWS.length
+  }
+
+  // Bordes en todas las celdas de la tabla y todos los valores centrados.
+  styleTable(sheet, HEADER_ROW, lastTableRow, plan.headers.length)
+
+  // La etiqueta de cada estadística ocupa las primeras columnas (se une
+  // después de aplicar el estilo, así todas las celdas unidas comparten
+  // borde y alineación).
+  if (roster.rows.length > 0) {
+    const labelEndCol = Math.min(STATS_LABEL_COLS, baseColCount)
+    if (labelEndCol > 1) {
+      STAT_ROWS.forEach((_, i) => {
+        const r = lastDataRow + 1 + i
+        sheet.mergeCells(r, 1, r, labelEndCol)
+      })
+    }
   }
 
   sheet.views = [
@@ -450,6 +521,74 @@ function addPlatformSheets(
         row.getCell(3).value = PLATFORM_EMPTY_GRADE
       }
     })
+  }
+}
+
+/** Columnas (0-based) que contienen notas y, por lo tanto, llevan
+ * estadísticas al pie: cada evaluación (con sus subdivisiones y el promedio
+ * de ellas, si las tiene), la Presentación y el Examen o PAR/POR si
+ * corresponde, y el Promedio Final. */
+function statColumnIndexes(plan: ColumnPlan): number[] {
+  const cols: number[] = []
+  for (const range of plan.evalRanges) {
+    if (range.subStart !== undefined && range.subEnd !== undefined) {
+      for (let c = range.subStart; c <= range.subEnd; c++) cols.push(c)
+    }
+    cols.push(range.scoreColIndex)
+  }
+  if (plan.assessmentPlan) {
+    cols.push(plan.assessmentPlan.presentacionColIndex, plan.assessmentPlan.assessmentColIndex)
+  }
+  cols.push(plan.finalColIndex)
+  return cols
+}
+
+/** Escribe, justo debajo del último estudiante, las filas de estadísticas
+ * (promedio, máxima, mínima y conteos respecto de 4,0) de cada columna de
+ * notas, como fórmulas que se actualizan al ir ingresando las notas. */
+function writeStatsRows(
+  sheet: ExcelJSType.Worksheet,
+  plan: ColumnPlan,
+  firstStatRow: number,
+  firstDataRow: number,
+  lastDataRow: number,
+) {
+  const statCols = statColumnIndexes(plan)
+  STAT_ROWS.forEach((stat, i) => {
+    const row = sheet.getRow(firstStatRow + i)
+    for (let c = 1; c <= plan.headers.length; c++) {
+      row.getCell(c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: STATS_FILL_ARGB } }
+    }
+
+    const labelCell = row.getCell(1)
+    labelCell.value = stat.label
+    labelCell.font = { bold: true, name: 'Calibri', size: 11 }
+
+    for (const colIdx of statCols) {
+      const letter = columnLetter(colIdx)
+      const cell = row.getCell(colIdx + 1)
+      cell.value = { formula: stat.formula(`${letter}${firstDataRow}:${letter}${lastDataRow}`) }
+      cell.numFmt = stat.numFmt
+    }
+  })
+}
+
+/** Aplica borde fino en los cuatro lados y alineación centrada (horizontal y
+ * vertical) a todas las celdas del rectángulo de la tabla, incluidas las
+ * vacías, conservando el ajuste de texto que ya tenga cada celda. */
+function styleTable(
+  sheet: ExcelJSType.Worksheet,
+  firstRow: number,
+  lastRow: number,
+  colCount: number,
+) {
+  const side = { style: 'thin' as const, color: { argb: TABLE_BORDER_ARGB } }
+  for (let r = firstRow; r <= lastRow; r++) {
+    for (let c = 1; c <= colCount; c++) {
+      const cell = sheet.getCell(r, c)
+      cell.border = { top: side, left: side, bottom: side, right: side }
+      cell.alignment = { ...cell.alignment, horizontal: 'center', vertical: 'middle' }
+    }
   }
 }
 
